@@ -1281,6 +1281,21 @@ def test_download_urls_rotation():
     assert second == ["https://d2.org/0", "https://d3.org/0"]
 
 
+@pytest.mark.parametrize("compressed", [False, True])
+@pytest.mark.parametrize("max_urls", [0, -1])
+def test_nonpositive_download_quota_does_not_consume_urls(compressed, max_urls):
+    """An exhausted crawl budget must not mark pending URLs as visited."""
+    store = UrlStore(compressed=compressed)
+    pending = ["https://a.org/1", "https://a.org/2"]
+    store.add_urls(pending)
+
+    # The schedule API already leaves the frontier unchanged at zero budget.
+    assert store.establish_download_schedule(max_urls=max_urls) == []
+    assert store.get_download_urls(time_limit=0, max_urls=max_urls) == []
+    assert store.find_unvisited_urls("https://a.org") == pending
+    assert store.get_download_urls(time_limit=0, max_urls=1) == pending[:1]
+
+
 def test_schedule_stops_at_quota():
     "establish_download_schedule leaves the domains past the quota untouched."
     store = UrlStore()

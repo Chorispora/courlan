@@ -635,8 +635,11 @@ class UrlStore:
         max_urls: int = 10000,
     ) -> list[str]:
         """Get a list of immediately downloadable URLs according to the given
-        time limit per domain. Each call starts after the last domain served."""
+        time limit per domain. Each call starts after the last domain served.
+        A nonpositive max_urls leaves the frontier untouched."""
         with self._lock:
+            if max_urls <= 0:
+                return []
             urls: list[str] = []
             # snapshot the keys: _get_url may merge twin entries and mutate the dict
             for position, website in self._rotated():
